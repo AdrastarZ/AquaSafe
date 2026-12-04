@@ -1,1 +1,595 @@
+#include <WiFi.h>
+#include <LiquidCrystal.h>
+#include <Adafruit_NeoPixel.h>
+#include "Ubidots.h"
 
+// --- LED NeoPixel integrado en la placa ---
+#define PIN_LED_RGB 48
+#define NUMPIXELS 1
+Adafruit_NeoPixel pixels(NUMPIXELS, PIN_LED_RGB, NEO_GRB + NEO_KHZ800);
+
+// --- Configuración LCD 16x2 ---
+const int rs = 1, en = 2, d4 = 41, d5 = 40, d6 = 42, d7 = 39;
+LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+
+// --- Pines de LED RGB y Botón ---
+const int RED_PIN = 17;
+const int GREEN_PIN = 16;
+const int BLUE_PIN = 15;
+const int BUTTON_PIN = 21;
+
+// Cambia a true solo si tu LED RGB es ánodo común (lógica inversa)
+const bool RGB_LOGICA_INVERSA = false;
+
+// --- LEDs de estado Wi-Fi y Ubidots (lógica inversa: LOW = encendido) ---
+const int WIFI_LED = 9;          // LED Azul
+const int PACKET_LED = 11;       // LED Verde
+const int UBI_CONNECT_LED = 12;  // LED Rojo
+
+const int LED_ON = LOW;
+const int LED_OFF = HIGH;
+
+// --- Credenciales Wi-Fi y Ubidots ---
+const char* UBIDOTS_TOKEN = "BBUS-QBWCgk9s8UnQgXNhhtoVOYdkvU3xI2";
+const char* WIFI_SSID = "axelphono";
+const char* WIFI_PASS = "axelbebe";
+const char* DEVICE_LABEL = "esp32-Axel";
+
+Ubidots* ubidots{ nullptr };
+
+// --- Configuración Sensor de Turbidez (GPIO 4) ---
+const int TURBIDITY_PIN = 4;
+const float DIVIDER_FACTOR = 2.0;   // Divisor con dos resistencias de 1 kOhm
+const float V_CLEAN_WATER = 3.15;   // Referencia calibrada en agua limpia
+
+const float NTU_LIMPIA_MAX = 100.0;
+const float NTU_TURBIA_MIN = 200.0;
+const float NTU_MUY_TURBIA = 1000.0;
+
+// --- Configuración Sensor de pH (GPIO 5) ---
+const int PH_PIN = 5;
+const float PH_SLOPE = -8.92;
+const float PH_CALIBRATION = 13.86;
+
+// NOM-127-SSA1-2021 (6.5 a 8.5) con variación máxima de ±0.5
+const float PH_TOLERANCIA = 0.5;
+const float PH_MIN_OK = 6.5 - PH_TOLERANCIA;  // 6.0
+const float PH_MAX_OK = 8.5 + PH_TOLERANCIA;  // 9.0
+
+// --- Variables de Sensores y Fallos Independientes ---
+float phActual = 7.0;
+double ntuActual = 0.0;
+float voltPH = 0.0;
+float voltTurbESP = 0.0;
+float voltTurbSensor = 0.0;
+
+bool phError = false;
+bool turbError = false;
+
+// --- Control de Modos (0 = pH | 1 = Turbidez | 2 = General) ---
+int modoActual = 0;
+bool estadoAnteriorBoton = HIGH;
+unsigned long ultimoCambioBoton = 0;
+const unsigned long DEBOUNCE_MS = 200;
+
+// --- Temporizadores no bloqueantes ---
+unsigned long ultimaLectura = 0;
+const unsigned long INTERVALO_LECTURA = 800;
+
+unsigned long ultimoParpadeoError = 0;
+bool estadoParpadeoError = false;
+const unsigned long INTERVALO_PARPADEO_ERROR = 400;
+
+bool wifiConectado = false;
+unsigned long ultimoParpadeoWifi = 0;
+bool estadoLedWifi = false;
+unsigned long ultimoIntentoWifi = 0;
+const unsigned long INTERVALO_REINTENTO_WIFI = 10000;
+
+unsigned long ultimoEnvioUbi = 0;
+unsigned long intervaloEnvioUbi = 30000;
+const unsigned long INTERVALO_UBI_OK = 30000;
+const unsigned long INTERVALO_UBI_ERROR = 3000;
+
+// Prototipos
+void conectarInicial();
+void gestionarWiFi();
+void enviarUbidots();
+void parpadearLedEstado(int pin, int veces);
+void esperarResponsivo(unsigned long ms);
+void revisarBoton();
+bool modoActualConFallo();
+void actualizarParpadeoErrorRGB();
+void actualizarPantallaYLED();
+void setRGB(int r, int g, int b);
+void ledModoPH(float ph);
+void ledModoTurbidez(double ntu);
+void ledModoGeneral(bool phOK, bool turbOK);
+void imprimirLineaLCD(int fila, String texto);
+float leerPH(float &voltOut, bool &huboError);
+double leerTurbidez(float &voltESP, float &voltSensor, bool &huboError);
+double calc_NTU(double volt);
+
+void setup() {
+  Serial.begin(115200);
+  lcd.begin(16, 2);
+
+  // 1. NeoPixel integrado siempre encendido en azul para confirmar funcionamiento
+  pixels.begin();
+  pixels.setBrightness(25);
+  pixels.setPixelColor(0, pixels.Color(0, 0, 255));
+  pixels.show();
+
+  // 2. Pines de salida y botón
+  pinMode(RED_PIN, OUTPUT);
+  pinMode(GREEN_PIN, OUTPUT);
+  pinMode(BLUE_PIN, OUTPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+
+  pinMode(WIFI_LED, OUTPUT);
+  pinMode(PACKET_LED, OUTPUT);
+  pinMode(UBI_CONNECT_LED, OUTPUT);
+
+  // Estado inicial: buscando red (Rojo encendido, Azul y Verde apagados)
+  digitalWrite(WIFI_LED, LED_OFF);
+  digitalWrite(PACKET_LED, LED_OFF);
+  digitalWrite(UBI_CONNECT_LED, LED_ON);
+
+  // 3. Configuración ADC del ESP32-S3
+  analogReadResolution(12);
+  analogSetAttenuation(ADC_11db);
+
+  imprimirLineaLCD(0, "Conectando WiFi");
+  imprimirLineaLCD(1, "Espere...");
+
+  Serial.println("Desconectando de red anterior...");
+  WiFi.disconnect();
+  delay(1000);
+
+  // 4. Intento inicial de conexión Wi-Fi y Ubidots
+  conectarInicial();
+  ubidots = new Ubidots(UBIDOTS_TOKEN, UBI_TCP);
+  ubidots->setDebug(true);
+
+  // 5. Primera lectura inmediata de sensores
+  phActual = leerPH(voltPH, phError);
+  ntuActual = leerTurbidez(voltTurbESP, voltTurbSensor, turbError);
+  actualizarPantallaYLED();
+}
+
+void loop() {
+  revisarBoton();
+  gestionarWiFi();
+  actualizarParpadeoErrorRGB();
+
+  // Lectura periódica de sensores cada 800 ms
+  if (millis() - ultimaLectura >= INTERVALO_LECTURA) {
+    ultimaLectura = millis();
+
+    phActual = leerPH(voltPH, phError);
+    ntuActual = leerTurbidez(voltTurbESP, voltTurbSensor, turbError);
+    actualizarPantallaYLED();
+
+    // Monitor Serial
+    Serial.print("Modo ");
+    Serial.print(modoActual);
+    Serial.print(" | pH: ");
+    if (phError) {
+      Serial.print("ERROR");
+    } else {
+      Serial.print(phActual, 2);
+    }
+    Serial.print(" (");
+    Serial.print(voltPH, 3);
+    Serial.print(" V) | NTU: ");
+    if (turbError) {
+      Serial.print("ERROR");
+    } else {
+      Serial.print(ntuActual, 1);
+    }
+    Serial.print(" (V_ESP: ");
+    Serial.print(voltTurbESP, 2);
+    Serial.print(" V / V_Sens: ");
+    Serial.print(voltTurbSensor, 2);
+    Serial.println(" V)");
+  }
+
+  // Envío a Ubidots cada 30 s (o reintento cada 3 s si falló el envío)
+  if (wifiConectado && (millis() - ultimoEnvioUbi >= intervaloEnvioUbi)) {
+    ultimoEnvioUbi = millis();
+    enviarUbidots();
+  }
+}
+
+// ======================================================
+// Gestión de Wi-Fi (Inicial y reconexión no bloqueante)
+// ======================================================
+void conectarInicial() {
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  Serial.print("Conectando a Wi-Fi");
+
+  for (int i = 0; i < 10; i++) {
+    digitalWrite(UBI_CONNECT_LED, LED_ON);  // Rojo encendido mientras busca
+    digitalWrite(WIFI_LED, LED_OFF);
+    delay(500);
+    digitalWrite(WIFI_LED, LED_ON);         // Parpadeo Azul
+    Serial.print(".");
+    delay(500);
+
+    if (WiFi.status() == WL_CONNECTED) {
+      wifiConectado = true;
+      Serial.println("\n¡Conectado a la red Wi-Fi!");
+      Serial.print("Dirección IP asignada: ");
+      Serial.println(WiFi.localIP());
+
+      digitalWrite(UBI_CONNECT_LED, LED_OFF); // Apaga Rojo
+      digitalWrite(WIFI_LED, LED_ON);         // Azul fijo encendido
+      ultimoEnvioUbi = millis() - INTERVALO_UBI_OK; // Habilita primer envío
+      return;
+    }
+  }
+
+  wifiConectado = false;
+  Serial.println("\nInternet request timeout (seguirá reintentando en segundo plano)");
+  digitalWrite(WIFI_LED, LED_OFF);
+  digitalWrite(UBI_CONNECT_LED, LED_ON);
+  ultimoIntentoWifi = millis();
+}
+
+void gestionarWiFi() {
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!wifiConectado) {
+      wifiConectado = true;
+      Serial.println("\n¡Reconexión Wi-Fi exitosa!");
+      Serial.print("IP: ");
+      Serial.println(WiFi.localIP());
+
+      digitalWrite(UBI_CONNECT_LED, LED_OFF); // Apaga Rojo
+      digitalWrite(WIFI_LED, LED_ON);         // Azul fijo
+      ultimoEnvioUbi = millis() - INTERVALO_UBI_OK;
+    }
+  } else {
+    if (wifiConectado) {
+      wifiConectado = false;
+      Serial.println("Se perdió la conexión Wi-Fi. Buscando red...");
+      ultimoIntentoWifi = millis();
+    }
+
+    // Mientras busca red: Rojo fijo encendido y Azul parpadeando
+    digitalWrite(UBI_CONNECT_LED, LED_ON);
+
+    if (millis() - ultimoParpadeoWifi >= 500) {
+      ultimoParpadeoWifi = millis();
+      estadoLedWifi = !estadoLedWifi;
+      digitalWrite(WIFI_LED, estadoLedWifi ? LED_ON : LED_OFF);
+    }
+
+    // Reintentar conexión cada 10 s limpiando el intento previo
+    if (millis() - ultimoIntentoWifi >= INTERVALO_REINTENTO_WIFI) {
+      ultimoIntentoWifi = millis();
+      Serial.println("Reintentando conexión a Wi-Fi...");
+      WiFi.disconnect();
+      WiFi.begin(WIFI_SSID, WIFI_PASS);
+    }
+  }
+}
+
+// ======================================================
+// Envío de datos a Ubidots y señalización con LEDs
+// ======================================================
+void enviarUbidots() {
+  // Si ambos sensores están en fallo, no se envían datos inválidos
+  if (phError && turbError) {
+    Serial.println("Envío omitido: ambos sensores presentan fallo.");
+    parpadearLedEstado(UBI_CONNECT_LED, 3);
+    intervaloEnvioUbi = INTERVALO_UBI_ERROR;
+    return;
+  }
+
+  // Envía de forma independiente solo los sensores que funcionan
+  if (!phError) {
+    ubidots->add("pH", phActual);
+  }
+  if (!turbError) {
+    ubidots->add("Turbidez", (float)ntuActual);
+  }
+
+  bool bufferSent = ubidots->send(DEVICE_LABEL);
+
+  if (bufferSent) {
+    Serial.println("Paquete enviado correctamente a Ubidots.");
+    parpadearLedEstado(PACKET_LED, 3);       // LED Verde parpadea 3 veces
+    intervaloEnvioUbi = INTERVALO_UBI_OK;    // Siguiente envío en 30 s
+  } else {
+    Serial.println("Error al enviar paquete a Ubidots.");
+    parpadearLedEstado(UBI_CONNECT_LED, 3);  // LED Rojo parpadea 3 veces
+    intervaloEnvioUbi = INTERVALO_UBI_ERROR; // Reintento en 3 s
+  }
+}
+
+void parpadearLedEstado(int pin, int veces) {
+  for (int i = 0; i < veces; i++) {
+    digitalWrite(pin, LED_ON);
+    esperarResponsivo(500);
+    digitalWrite(pin, LED_OFF);
+    esperarResponsivo(500);
+  }
+}
+
+void esperarResponsivo(unsigned long ms) {
+  unsigned long inicio = millis();
+  while (millis() - inicio < ms) {
+    revisarBoton();
+    actualizarParpadeoErrorRGB();
+    delay(10);
+  }
+}
+
+// ======================================================
+// Pushbutton y Detección de Fallo por Modo
+// ======================================================
+void revisarBoton() {
+  bool lectura = digitalRead(BUTTON_PIN);
+
+  if (lectura == LOW && estadoAnteriorBoton == HIGH && (millis() - ultimoCambioBoton > DEBOUNCE_MS)) {
+    ultimoCambioBoton = millis();
+    modoActual = (modoActual + 1) % 3;
+    actualizarPantallaYLED();
+  }
+
+  estadoAnteriorBoton = lectura;
+}
+
+bool modoActualConFallo() {
+  if (modoActual == 0) return phError;
+  if (modoActual == 1) return turbError;
+  return (phError || turbError); // Modo general falla si uno o ambos fallan
+}
+
+void actualizarParpadeoErrorRGB() {
+  if (modoActualConFallo()) {
+    if (millis() - ultimoParpadeoError >= INTERVALO_PARPADEO_ERROR) {
+      ultimoParpadeoError = millis();
+      estadoParpadeoError = !estadoParpadeoError;
+      if (estadoParpadeoError) {
+        setRGB(255, 0, 0);
+      } else {
+        setRGB(0, 0, 0);
+      }
+    }
+  }
+}
+
+// ======================================================
+// Actualización de LCD y LED RGB según modo y estado
+// ======================================================
+void actualizarPantallaYLED() {
+  bool phOK = (!phError && phActual >= PH_MIN_OK && phActual <= PH_MAX_OK);
+  bool turbOK = (!turbError && ntuActual < NTU_LIMPIA_MAX);
+
+  if (modoActual == 0) {
+    // --- MODO 0: pH ---
+    if (phError) {
+      imprimirLineaLCD(0, "Error sensor pH");
+      imprimirLineaLCD(1, "Sin lectura...");
+      return; // El RGB queda parpadeando en rojo mediante actualizarParpadeoErrorRGB()
+    }
+
+    imprimirLineaLCD(0, "pH: " + String(phActual, 2));
+    if (phOK) {
+      imprimirLineaLCD(1, "pH Bueno (Apta)");
+    } else if (phActual < PH_MIN_OK) {
+      imprimirLineaLCD(1, "Acida (No apta)");
+    } else {
+      imprimirLineaLCD(1, "Alcalina(Mala)");
+    }
+    ledModoPH(phActual);
+
+  } else if (modoActual == 1) {
+    // --- MODO 1: TURBIDEZ ---
+    if (turbError) {
+      imprimirLineaLCD(0, "Error Turbidez");
+      imprimirLineaLCD(1, "Sin lectura...");
+      return;
+    }
+
+    imprimirLineaLCD(0, "NTU: " + String(ntuActual, 1));
+    if (ntuActual < NTU_LIMPIA_MAX) {
+      imprimirLineaLCD(1, "Agua limpia (OK)");
+    } else if (ntuActual <= NTU_TURBIA_MIN) {
+      imprimirLineaLCD(1, "Turbidez media");
+    } else if (ntuActual <= NTU_MUY_TURBIA) {
+      imprimirLineaLCD(1, "Agua turbia/Mala");
+    } else {
+      imprimirLineaLCD(1, "Muy turbia/Lodo");
+    }
+    ledModoTurbidez(ntuActual);
+
+  } else {
+    // --- MODO 2: GENERAL (SEMÁFORO) ---
+    if (phError && turbError) {
+      imprimirLineaLCD(0, "Error pH y NTU");
+      imprimirLineaLCD(1, "Revisar sensores");
+      return;
+    } else if (phError) {
+      imprimirLineaLCD(0, "Fallo sensor pH");
+      imprimirLineaLCD(1, "Revisar conexion");
+      return;
+    } else if (turbError) {
+      imprimirLineaLCD(0, "Fallo Turbidez");
+      imprimirLineaLCD(1, "Revisar conexion");
+      return;
+    }
+
+    String linea1 = "pH:" + String(phActual, 1) + " NTU:" + String((int)ntuActual);
+    imprimirLineaLCD(0, linea1);
+
+    if (phOK && turbOK) {
+      imprimirLineaLCD(1, "Agua: Buena");
+    } else if (phOK || turbOK) {
+      imprimirLineaLCD(1, "Agua: Precaucion");
+    } else {
+      imprimirLineaLCD(1, "Agua: No apta");
+    }
+    ledModoGeneral(phOK, turbOK);
+  }
+}
+
+// ======================================================
+// Control de colores del LED RGB
+// ======================================================
+void setRGB(int r, int g, int b) {
+  r = constrain(r, 0, 255);
+  g = constrain(g, 0, 255);
+  b = constrain(b, 0, 255);
+
+  if (RGB_LOGICA_INVERSA) {
+    analogWrite(RED_PIN, 255 - r);
+    analogWrite(GREEN_PIN, 255 - g);
+    analogWrite(BLUE_PIN, 255 - b);
+  } else {
+    analogWrite(RED_PIN, r);
+    analogWrite(GREEN_PIN, g);
+    analogWrite(BLUE_PIN, b);
+  }
+}
+
+void ledModoPH(float ph) {
+  ph = constrain(ph, 0.0, 14.0);
+  int r = 0, g = 0, b = 0;
+
+  if (ph <= 2.0) {
+    r = 255; g = 0; b = 0;
+  } else if (ph <= 4.0) {
+    float t = (ph - 2.0) / 2.0;
+    r = 255; g = (int)(90 * t); b = 0;
+  } else if (ph <= 6.0) {
+    float t = (ph - 4.0) / 2.0;
+    r = 255; g = 90 + (int)(130 * t); b = 0;
+  } else if (ph <= 7.0) {
+    float t = (ph - 6.0) / 1.0;
+    r = (int)(255 * (1.0 - t)); g = 220 + (int)(35 * t); b = 0;
+  } else if (ph <= 8.5) {
+    float t = (ph - 7.0) / 1.5;
+    r = 0; g = 255 - (int)(55 * t); b = (int)(200 * t);
+  } else if (ph <= 11.0) {
+    float t = (ph - 8.5) / 2.5;
+    r = 0; g = (int)(200 * (1.0 - t)); b = 200 + (int)(55 * t);
+  } else {
+    float t = (ph - 11.0) / 3.0;
+    r = (int)(150 * t); g = 0; b = 255;
+  }
+
+  setRGB(r, g, b);
+}
+
+void ledModoTurbidez(double ntu) {
+  float t = constrain((float)ntu / 250.0, 0.0, 1.0);
+  int r = 255 - (int)(125 * t);
+  int g = 255 - (int)(210 * t);
+  int b = 255 - (int)(250 * t);
+  setRGB(r, g, b);
+}
+
+void ledModoGeneral(bool phOK, bool turbOK) {
+  if (phOK && turbOK) {
+    setRGB(0, 255, 0);     // Verde
+  } else if (phOK || turbOK) {
+    setRGB(255, 160, 0);   // Amarillo
+  } else {
+    setRGB(255, 0, 0);     // Rojo
+  }
+}
+
+void imprimirLineaLCD(int fila, String texto) {
+  lcd.setCursor(0, fila);
+  while (texto.length() < 16) {
+    texto += " ";
+  }
+  lcd.print(texto.substring(0, 16));
+}
+
+// ======================================================
+// Lectura de pH y detección de fallo analógico
+// ======================================================
+float leerPH(float &voltOut, bool &huboError) {
+  int buffer_arr[10];
+
+  for (int i = 0; i < 10; i++) {
+    buffer_arr[i] = analogReadMilliVolts(PH_PIN);
+    esperarResponsivo(15);
+  }
+
+  for (int i = 0; i < 9; i++) {
+    for (int j = i + 1; j < 10; j++) {
+      if (buffer_arr[i] > buffer_arr[j]) {
+        int swapVal = buffer_arr[i];
+        buffer_arr[i] = buffer_arr[j];
+        buffer_arr[j] = swapVal;
+      }
+    }
+  }
+
+  unsigned long avg_mv = 0;
+  for (int i = 2; i < 8; i++) {
+    avg_mv += buffer_arr[i];
+  }
+
+  voltOut = (avg_mv / 6.0) / 1000.0;
+  float phCalc = PH_SLOPE * voltOut + PH_CALIBRATION;
+
+  // Fallo si el sensor pierde alimentación (0 V), se satura (> 1.80 V) o sale de 0–14 pH
+  huboError = (voltOut < 0.05 || voltOut > 1.80 || phCalc < 0.0 || phCalc > 14.0);
+  return phCalc;
+}
+
+// ======================================================
+// Lectura de Turbidez y detección de fallo analógico
+// ======================================================
+double leerTurbidez(float &voltESP, float &voltSensor, bool &huboError) {
+  int buffer_arr[10];
+
+  for (int i = 0; i < 10; i++) {
+    buffer_arr[i] = analogReadMilliVolts(TURBIDITY_PIN);
+    esperarResponsivo(10);
+  }
+
+  for (int i = 0; i < 9; i++) {
+    for (int j = i + 1; j < 10; j++) {
+      if (buffer_arr[i] > buffer_arr[j]) {
+        int swapVal = buffer_arr[i];
+        buffer_arr[i] = buffer_arr[j];
+        buffer_arr[j] = swapVal;
+      }
+    }
+  }
+
+  unsigned long avg_mv = 0;
+  for (int i = 2; i < 8; i++) {
+    avg_mv += buffer_arr[i];
+  }
+
+  voltESP = (avg_mv / 6.0) / 1000.0;
+  voltSensor = voltESP * DIVIDER_FACTOR;
+
+  // Desconectado cae a ~0.03 V (< 0.05 V); bloqueo total/lodo marca ~0.08-0.11 V (válido)
+  huboError = (voltESP < 0.05 || voltESP > 3.10);
+  return calc_NTU(voltSensor);
+}
+
+double calc_NTU(double volt) {
+  double v_norm = volt * (4.20 / V_CLEAN_WATER);
+
+  if (v_norm >= 4.20) {
+    return 0.0;
+  }
+  if (v_norm < 2.56) {
+    return 3000.0;
+  }
+
+  double NTU_val = -(1120.4 * v_norm * v_norm) + (5742.3 * v_norm) - 4352.9;
+
+  if (NTU_val < 0.0) return 0.0;
+  if (NTU_val > 3000.0) return 3000.0;
+  return NTU_val;
+}
