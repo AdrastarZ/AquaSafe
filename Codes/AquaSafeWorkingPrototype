@@ -30,7 +30,7 @@ const int LED_ON = LOW;
 const int LED_OFF = HIGH;
 
 // --- Credenciales Wi-Fi y Ubidots ---
-const char* UBIDOTS_TOKEN = "BBUS-QBWCgk9s8UnQgXNhhtoVOYdkvU3xI2";
+const char* UBIDOTS_TOKEN = "TokenHere";
 const char* WIFI_SSID = "Phone";
 const char* WIFI_PASS = "Password";
 const char* DEVICE_LABEL = "esp32-Axel";
