@@ -31,8 +31,8 @@ const int LED_OFF = HIGH;
 
 // --- Credenciales Wi-Fi y Ubidots ---
 const char* UBIDOTS_TOKEN = "BBUS-QBWCgk9s8UnQgXNhhtoVOYdkvU3xI2";
-const char* WIFI_SSID = "axelphono";
-const char* WIFI_PASS = "axelbebe";
+const char* WIFI_SSID = "Phone";
+const char* WIFI_PASS = "Password";
 const char* DEVICE_LABEL = "esp32-Axel";
 
 Ubidots* ubidots{ nullptr };
@@ -201,9 +201,9 @@ void loop() {
   }
 }
 
-// ======================================================
-// Gestión de Wi-Fi (Inicial y reconexión no bloqueante)
-// ======================================================
+
+// Gestión de Wi-Fi 
+
 void conectarInicial() {
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   Serial.print("Conectando a Wi-Fi");
@@ -274,9 +274,8 @@ void gestionarWiFi() {
   }
 }
 
-// ======================================================
 // Envío de datos a Ubidots y señalización con LEDs
-// ======================================================
+
 void enviarUbidots() {
   // Si ambos sensores están en fallo, no se envían datos inválidos
   if (phError && turbError) {
@@ -325,9 +324,9 @@ void esperarResponsivo(unsigned long ms) {
   }
 }
 
-// ======================================================
+
 // Pushbutton y Detección de Fallo por Modo
-// ======================================================
+
 void revisarBoton() {
   bool lectura = digitalRead(BUTTON_PIN);
 
@@ -360,9 +359,9 @@ void actualizarParpadeoErrorRGB() {
   }
 }
 
-// ======================================================
+
 // Actualización de LCD y LED RGB según modo y estado
-// ======================================================
+
 void actualizarPantallaYLED() {
   bool phOK = (!phError && phActual >= PH_MIN_OK && phActual <= PH_MAX_OK);
   bool turbOK = (!turbError && ntuActual < NTU_LIMPIA_MAX);
@@ -435,9 +434,9 @@ void actualizarPantallaYLED() {
   }
 }
 
-// ======================================================
+
 // Control de colores del LED RGB
-// ======================================================
+
 void setRGB(int r, int g, int b) {
   r = constrain(r, 0, 255);
   g = constrain(g, 0, 255);
@@ -509,9 +508,9 @@ void imprimirLineaLCD(int fila, String texto) {
   lcd.print(texto.substring(0, 16));
 }
 
-// ======================================================
+
 // Lectura de pH y detección de fallo analógico
-// ======================================================
+
 float leerPH(float &voltOut, bool &huboError) {
   int buffer_arr[10];
 
@@ -543,9 +542,9 @@ float leerPH(float &voltOut, bool &huboError) {
   return phCalc;
 }
 
-// ======================================================
+
 // Lectura de Turbidez y detección de fallo analógico
-// ======================================================
+
 double leerTurbidez(float &voltESP, float &voltSensor, bool &huboError) {
   int buffer_arr[10];
 
