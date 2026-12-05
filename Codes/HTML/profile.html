@@ -1,0 +1,624 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Aqua Safe - Profile</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background-color: #94a6b9;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 205px;
+            background: #0c2c52;
+            color: white;
+            padding: 25px 13px;
+            flex-shrink: 0;
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            width: 145px;
+            max-width: 100%;
+        }
+
+        .slogan {
+            font-size: 20px;
+            font-weight: bold;
+            line-height: 1.3;
+            text-align: center;
+            color: white;
+            margin-top: 5px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            min-height: 45px;
+            padding: 12px;
+            margin-bottom: 9px;
+            background: transparent;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+            .menu-item:hover {
+                background: #225786;
+            }
+
+            .menu-item.active {
+                background: linear-gradient(90deg, #55d2df, #0757b3);
+            }
+
+            .menu-item svg {
+                width: 21px;
+                height: 21px;
+                min-width: 21px;
+                flex-shrink: 0;
+                fill: none;
+                stroke: white;
+                stroke-width: 2;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            background: #94a6b9;
+        }
+
+        .header {
+            min-height: 65px;
+            background: #6c7c8e;
+            display: flex;
+            align-items: center;
+            padding: 0 35px;
+            color: black;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+        .content {
+            padding: 20px 35px 40px;
+            max-width: 1300px;
+            margin: auto;
+        }
+
+        h1 {
+            font-size: 32px;
+            color: #416d9e;
+            font-weight: bold;
+            margin-bottom: 18px;
+        }
+
+        .profile-container {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        .profile-card {
+            background: white;
+            border-radius: 23px;
+            min-height: 150px;
+            padding: 22px 35px;
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .profile-icon {
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            background: #c6effb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+            .profile-icon svg {
+                width: 80px;
+                height: 80px;
+            }
+
+        .separator {
+            width: 3px;
+            height: 105px;
+            background: #c6effb;
+            flex-shrink: 0;
+        }
+
+        .profile-info {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .info-icon {
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+            .info-icon svg {
+                width: 100%;
+                height: 100%;
+                fill: none;
+                stroke: #333333;
+                stroke-width: 1.5;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+
+        .info-text {
+            font-size: 19px;
+            color: black;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+
+            .info-text strong {
+                display: block;
+                font-size: 20px;
+                margin-bottom: 2px;
+            }
+
+            .info-text p {
+                margin-left: 20px;
+            }
+
+        .system-info {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
+
+            .system-info strong {
+                display: block;
+                font-size: 19px;
+                color: black;
+                margin-bottom: 4px;
+            }
+
+            .system-info p {
+                font-size: 19px;
+                color: black;
+                margin-left: 25px;
+            }
+
+        @media (max-width: 1000px) {
+
+            .sidebar {
+                width: 190px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .profile-card {
+                padding: 20px;
+                gap: 18px;
+            }
+
+            .profile-icon {
+                width: 95px;
+                height: 95px;
+            }
+
+                .profile-icon svg {
+                    width: 72px;
+                    height: 72px;
+                }
+
+            .separator {
+                height: 95px;
+            }
+
+            .info-text,
+            .system-info p {
+                font-size: 17px;
+            }
+
+                .info-text strong,
+                .system-info strong {
+                    font-size: 18px;
+                }
+        }
+
+        @media (max-width: 760px) {
+
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 12px;
+            }
+
+            .logo-container {
+                margin-bottom: 12px;
+            }
+
+            .logo {
+                width: 100px;
+            }
+
+            nav {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .menu-item {
+                width: auto;
+                margin: 4px;
+            }
+
+            .header {
+                font-size: 16px;
+                padding: 15px 20px;
+            }
+
+            h1 {
+                font-size: 27px;
+            }
+
+            .profile-container {
+                gap: 20px;
+            }
+
+            .profile-card {
+                padding: 20px 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+
+            .profile-card {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .separator {
+                width: 85%;
+                height: 3px;
+            }
+
+            .profile-info {
+                align-items: flex-start;
+                width: 100%;
+            }
+
+            .info-text {
+                text-align: left;
+            }
+
+            .system-info {
+                text-align: center;
+            }
+
+                .system-info p {
+                    margin-left: 0;
+                }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <aside class="sidebar">
+
+            <div class="logo-container">
+
+                <img src="Logo.png"
+                     alt="Aqua Safe Logo"
+                     class="logo">
+
+                <p class="slogan">
+                    Smart water<br>
+                    monitoring
+                </p>
+
+            </div>
+
+            <nav>
+
+                <a href="C:\Users\keliz\OneDrive\Documents\AquaSfe\AquaSafe.html" class="menu-item">
+
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 10L12 3l9 7v11h-7v-7h-4v7H3z" />
+                    </svg>
+
+                    INICIO
+
+                </a>
+
+                <a href="C:\Users\keliz\OneDrive\Documents\AquaSfe\Ph_History.html" class="menu-item">
+
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 6v6l4 3" />
+                    </svg>
+
+                    pH history
+
+                </a>
+
+                <a href="C:\Users\keliz\OneDrive\Documents\AquaSfe\Turbidity history.html" class="menu-item">
+
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 6v6l4 3" />
+                    </svg>
+
+                    Turbidity history
+
+                </a>
+
+                <a href="C:\Users\keliz\OneDrive\Documents\AquaSfe\Usuario.html" class="menu-item active">
+
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="7" r="4" />
+                        <path d="M4 22v-3a8 8 0 0 1 16 0v3z" />
+                    </svg>
+
+                    Profile
+
+                </a>
+
+            </nav>
+
+        </aside>
+
+        <main class="main">
+
+            <header class="header">
+                Welcome, Oscar Flores
+            </header>
+
+            <div class="content">
+
+                <h1>YOUR PROFILE</h1>
+
+                <section class="profile-container">
+
+                    <article class="profile-card">
+
+                        <div class="profile-icon">
+
+                            <svg viewBox="0 0 100 100">
+
+                                <circle cx="50"
+                                        cy="30"
+                                        r="16"
+                                        fill="black" />
+
+                                <path d="M22 85V75c0-18 11-27 28-27s28 9 28 27v10z"
+                                      fill="black" />
+
+                            </svg>
+
+                        </div>
+
+                        <div class="separator"></div>
+
+                        <div class="profile-info">
+
+                            <div class="info-row">
+
+                                <div class="info-icon">
+
+                                    <svg viewBox="0 0 24 24">
+
+                                        <circle cx="12" cy="6" r="4" />
+
+                                        <path d="M3 22v-3a9 9 0 0 1 18 0v3z" />
+
+                                    </svg>
+
+                                </div>
+
+                                <div class="info-text">
+
+                                    <strong>Name:</strong>
+
+                                    <p>Oscar Flores</p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="info-row">
+
+                                <div class="info-icon">
+
+                                    <svg viewBox="0 0 24 24">
+
+                                        <rect x="2" y="5"
+                                              width="20" height="14" />
+
+                                        <path d="M2 6l10 8 10-8" />
+
+                                    </svg>
+
+                                </div>
+
+                                <div class="info-text">
+
+                                    <strong>Email:</strong>
+
+                                    <p>oscar.flores@gmail.com</p>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                    <article class="profile-card">
+
+                        <div class="profile-icon">
+
+                            <svg viewBox="0 0 100 110">
+
+                                <path d="M32 19
+                                     Q50 7 68 19
+                                     L68 24
+                                     L32 24 Z"
+                                      fill="#d7f4ff"
+                                      stroke="#183c50"
+                                      stroke-width="1.8" />
+
+                                <path d="M17 28
+                                     Q50 18 83 28
+                                     L83 91
+                                     Q50 103 17 91 Z"
+                                      fill="#c6effb"
+                                      stroke="#183c50"
+                                      stroke-width="1.8" />
+
+                                <ellipse cx="50"
+                                         cy="28"
+                                         rx="33"
+                                         ry="8"
+                                         fill="#d7f4ff"
+                                         stroke="#183c50"
+                                         stroke-width="1.6" />
+
+                                <path d="M17 40 Q50 48 83 40"
+                                      fill="none"
+                                      stroke="#183c50"
+                                      stroke-width="1.3" />
+
+                                <path d="M17 52 Q50 60 83 52"
+                                      fill="none"
+                                      stroke="#183c50"
+                                      stroke-width="1.3" />
+
+                                <path d="M17 64 Q50 72 83 64"
+                                      fill="none"
+                                      stroke="#183c50"
+                                      stroke-width="1.3" />
+
+                                <path d="M17 76 Q50 84 83 76"
+                                      fill="none"
+                                      stroke="#183c50"
+                                      stroke-width="1.3" />
+
+                                <path d="M17 88 Q50 96 83 88"
+                                      fill="none"
+                                      stroke="#183c50"
+                                      stroke-width="1.3" />
+
+                                <rect x="38"
+                                      y="14"
+                                      width="24"
+                                      height="7"
+                                      rx="3"
+                                      fill="#c6effb"
+                                      stroke="#183c50"
+                                      stroke-width="1.5" />
+
+                                <path d="M27 23v-8h9
+                                     M73 23v-8h-9"
+                                      fill="none"
+                                      stroke="#183c50"
+                                      stroke-width="1.5" />
+
+                                <rect x="45"
+                                      y="92"
+                                      width="10"
+                                      height="9"
+                                      rx="3"
+                                      fill="#d7f4ff"
+                                      stroke="#183c50"
+                                      stroke-width="1.5" />
+
+                            </svg>
+
+                        </div>
+
+                        <div class="separator"></div>
+
+                        <div class="system-info">
+
+                            <div>
+
+                                <strong>Installation Date:</strong>
+
+                                <p>17/02/2021</p>
+
+                            </div>
+
+                            <div>
+
+                                <strong>
+                                    System Maintenance Technician:
+                                </strong>
+
+                                <p>+52 442 583 7194</p>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

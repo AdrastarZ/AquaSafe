@@ -1,0 +1,1015 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aqua Safe - Control Panel</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #c5d0dc;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 230px;
+            background: #0c2d52;
+            color: white;
+            padding: 25px 15px;
+            flex-shrink: 0;
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .logo {
+            width: 160px;
+            max-width: 100%;
+        }
+
+        .slogan {
+            font-size: 20px;
+            font-weight: bold;
+            line-height: 1.5;
+            color: white;
+            text-align: center;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            min-height: 45px;
+            padding: 12px 13px;
+            margin-bottom: 10px;
+            color: white;
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+            .menu-item:hover {
+                background: #225786;
+            }
+
+            .menu-item.active {
+                background: linear-gradient(90deg, #55d2df, #0757b3);
+            }
+
+            .menu-item svg {
+                width: 22px;
+                height: 22px;
+                min-width: 22px;
+                flex-shrink: 0;
+                fill: none;
+                stroke: white;
+                stroke-width: 2;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+            }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .header {
+            min-height: 70px;
+            background: #91a6bb;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 30px;
+            color: black;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+            .header svg {
+                width: 28px;
+                height: 28px;
+                min-width: 28px;
+                fill: #0c2d52;
+            }
+
+        .content {
+            padding: 25px 30px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        h1 {
+            font-size: 33px;
+            color: #416d9e;
+            margin-bottom: 35px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 25px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 22px;
+            min-height: 215px;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+            .card h2 {
+                text-align: center;
+                color: #416d9e;
+                font-size: 23px;
+                margin-bottom: 12px;
+            }
+
+        .sensor-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+            .sensor-card:hover,
+            .profile-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 20px rgba(0, 45, 90, 0.2);
+            }
+
+            .sensor-card:focus-visible,
+            .profile-card:focus-visible {
+                outline: 3px solid #0863ba;
+                outline-offset: 3px;
+            }
+
+        .sensor-icon {
+            width: 115px;
+            height: 115px;
+            background: #c6effb;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+            .sensor-icon svg {
+                width: 80px;
+                height: 90px;
+            }
+
+        .graph-container {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .graph {
+            width: 100%;
+            height: 155px;
+            display: block;
+        }
+
+        .reading {
+            font-size: 12px;
+            color: #52677d;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        .water-condition {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .condition-text {
+            font-size: 19px;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0 22px;
+            color: #987500;
+        }
+
+        .traffic-light {
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+            background: #34414b;
+            border-radius: 10px;
+        }
+
+        .light {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            opacity: 0.35;
+            border: 2px solid rgba(255,255,255,0.25);
+        }
+
+        .red {
+            background: #ff4545;
+        }
+
+        .yellow {
+            background: #ffd16a;
+        }
+
+        .green {
+            background: #32ca5a;
+        }
+
+        .light.on {
+            opacity: 1;
+            box-shadow: 0 0 12px rgba(0,0,0,0.3);
+        }
+
+        .water-note {
+            margin-top: 15px;
+            font-size: 11px;
+            color: #667789;
+            text-align: center;
+        }
+
+        .profile-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 20px;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .profile-icon {
+            width: 110px;
+            height: 110px;
+            background: #c6effb;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+            .profile-icon svg {
+                width: 75px;
+                height: 75px;
+            }
+
+        .profile-info {
+            text-align: center;
+        }
+
+            .profile-info h2 {
+                margin-bottom: 8px;
+            }
+
+            .profile-info p {
+                color: #416d9e;
+                font-size: 14px;
+                font-weight: bold;
+            }
+
+        @media (max-width: 1000px) {
+
+            .sidebar {
+                width: 185px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .dashboard {
+                gap: 15px;
+            }
+
+            .card {
+                padding: 13px;
+            }
+
+            .sensor-icon {
+                width: 85px;
+                height: 85px;
+            }
+
+                .sensor-icon svg {
+                    width: 60px;
+                    height: 70px;
+                }
+
+            .card h2 {
+                font-size: 19px;
+            }
+
+            .menu-item {
+                font-size: 12px;
+                gap: 9px;
+            }
+        }
+
+        @media (max-width: 760px) {
+
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 12px;
+            }
+
+            .logo-container {
+                margin-bottom: 12px;
+            }
+
+            .logo {
+                width: 100px;
+            }
+
+            nav {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .menu-item {
+                width: auto;
+                margin: 4px;
+            }
+
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                font-size: 16px;
+            }
+
+            h1 {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <aside class="sidebar">
+
+            <div class="logo-container">
+
+                <img src="Logo.png"
+                     alt="Aqua Safe Logo"
+                     class="logo">
+
+                <p class="slogan">
+                    Smart water<br>
+                    monitoring
+                </p>
+
+            </div>
+
+            <nav>
+
+                <a href="AquaSafe.html" class="menu-item active">
+
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 10L12 3l9 7v11h-7v-7h-4v7H3z" />
+                    </svg>
+
+                    INICIO
+
+                </a>
+
+                <a href="Ph_History.html" class="menu-item">
+
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 6v6l4 3" />
+                    </svg>
+
+                    pH history
+
+                </a>
+
+                <a href="Turbidity history.html" class="menu-item">
+
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 6v6l4 3" />
+                    </svg>
+
+                    Turbidity history
+
+                </a>
+
+                <a href="profile.html" class="menu-item">
+
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="7" r="4" />
+                        <path d="M4 22v-3a8 8 0 0 1 16 0v3z" />
+                    </svg>
+
+                    Profile
+
+                </a>
+
+            </nav>
+
+        </aside>
+
+        <main class="main">
+
+            <header class="header">
+
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="7" r="4" />
+                    <path d="M3 22c0-6 4-9 9-9s9 3 9 9z" />
+                </svg>
+
+                <span>Welcome, Oscar Flores</span>
+
+            </header>
+
+            <div class="content">
+
+                <h1>Control Panel</h1>
+
+                <section class="dashboard">
+
+                    <a href="Ph_History.html"
+                       class="card sensor-card"
+                       title="View pH history">
+
+                        <div class="sensor-icon">
+
+                            <svg viewBox="0 0 100 120">
+
+                                <path d="M39 8h22v8H57v40l25 38q5 14-10 17H28q-15-3-10-17l25-38V16h-4z"
+                                      fill="#163e74"
+                                      stroke="#0a2c50"
+                                      stroke-width="4" />
+
+                                <path d="M29 90q21-20 42 0l8 13H21z"
+                                      fill="#071b32" />
+
+                                <circle cx="47" cy="77" r="3" fill="#28c5f4" />
+                                <circle cx="58" cy="69" r="3" fill="#28c5f4" />
+                                <circle cx="53" cy="92" r="2" fill="#28c5f4" />
+
+                            </svg>
+
+                        </div>
+
+                        <div class="graph-container">
+
+                            <h2>pH level</h2>
+
+                            <svg id="phGraph"
+                                 class="graph"
+                                 viewBox="0 0 380 190">
+                            </svg>
+
+                            <p class="reading" id="phReading">
+                                Loading pH...
+                            </p>
+
+                        </div>
+
+                    </a>
+
+                    <article class="card water-condition">
+
+                        <h2>Water condition</h2>
+
+                        <p class="condition-text"
+                           id="waterMessage"
+                           aria-live="polite">
+                            Checking measurements...
+                        </p>
+
+                        <div class="traffic-light">
+
+                            <div class="light red"
+                                 id="redLight"></div>
+
+                            <div class="light yellow on"
+                                 id="yellowLight"></div>
+
+                            <div class="light green"
+                                 id="greenLight"></div>
+
+                        </div>
+
+                        <p class="water-note">
+                            Based on pH and turbidity · Indicative limits only
+                        </p>
+
+                    </article>
+
+                    <a href="Turbidity history.html"
+                       class="card sensor-card"
+                       title="View turbidity history">
+
+                        <div class="sensor-icon">
+
+                            <svg viewBox="0 0 100 120">
+
+                                <path d="M50 8C35 32 15 60 15 79a35 35 0 0 0 70 0C85 60 65 32 50 8z"
+                                      fill="#56cef4"
+                                      stroke="#176bb3"
+                                      stroke-width="5" />
+
+                                <path d="M50 22C37 43 23 63 23 79a27 27 0 0 0 54 0C77 63 63 43 50 22z"
+                                      fill="#163e74" />
+
+                                <path d="M30 83q18-16 40 0v9q-21 24-40 0z"
+                                      fill="#06182a" />
+
+                            </svg>
+
+                        </div>
+
+                        <div class="graph-container">
+
+                            <h2>Turbidity level</h2>
+
+                            <svg id="turbidityGraph"
+                                 class="graph"
+                                 viewBox="0 0 380 190">
+                            </svg>
+
+                            <p class="reading" id="turbidityReading">
+                                Loading turbidity...
+                            </p>
+
+                        </div>
+
+                    </a>
+
+                    <a href="profile.html"
+                       class="card profile-card">
+
+                        <div class="profile-icon">
+
+                            <svg viewBox="0 0 100 100">
+
+                                <circle cx="50" cy="30" r="18"
+                                        fill="black" />
+
+                                <path d="M20 88V77c0-19 12-29 30-29s30 10 30 29v11z"
+                                      fill="black" />
+
+                            </svg>
+
+                        </div>
+
+                        <div class="profile-info">
+
+                            <h2>Profile</h2>
+                            <p>See details --&gt;</p>
+
+                        </div>
+
+                    </a>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <script>
+
+                    const UPDATE_INTERVAL = 30000;
+
+                    const MAX_AGE_HOURS = 24;
+
+                    const PH_MIN = 6.5;
+                    const PH_MAX = 8.5;
+                    const TURBIDITY_MAX = 5;
+
+                    function ordenarMediciones(datos) {
+
+                        return datos
+                            .filter(item =>
+                                item &&
+                                Number.isFinite(Number(item.timestamp)) &&
+                                Number(item.timestamp) > 0
+                            )
+                            .sort((a, b) =>
+                                Number(a.timestamp) - Number(b.timestamp)
+                            );
+
+                    }
+
+                    function ultimaMedicion(datos, tipo) {
+
+                        if (datos.length === 0) {
+                            return null;
+                        }
+
+                        const ultimo = datos[datos.length - 1];
+
+                        if (
+                            ultimo.value === null ||
+                            ultimo.value === undefined ||
+                            ultimo.value === ""
+                        ) {
+                            return null;
+                        }
+
+                        const valor = Number(ultimo.value);
+                        const fecha = Number(ultimo.timestamp);
+
+                        if (!Number.isFinite(valor)) {
+                            return null;
+                        }
+
+                        if (tipo === "ph" && (valor < 0 || valor > 14)) {
+                            return null;
+                        }
+
+                        if (tipo === "turbidez" && valor < 0) {
+                            return null;
+                        }
+
+                        return {
+                            value: valor,
+                            timestamp: fecha
+                        };
+
+                    }
+
+                    function drawGraph(elementId, datos, minimoBase, maximoBase, tipo) {
+
+                        const svg = document.getElementById(elementId);
+
+                        svg.innerHTML = "";
+
+                        const measurements = datos
+                            .filter(item => {
+
+                                if (
+                                    item.value === null ||
+                                    item.value === undefined ||
+                                    item.value === ""
+                                ) {
+                                    return false;
+                                }
+
+                                const valor = Number(item.value);
+
+                                return Number.isFinite(valor) &&
+                                    (tipo === "ph"
+                                        ? valor >= 0 && valor <= 14
+                                        : valor >= 0);
+
+                            })
+                            .slice(-20);
+
+                        if (measurements.length === 0) {
+                            return;
+                        }
+
+                        const left = 42;
+                        const top = 12;
+                        const width = 322;
+                        const height = 132;
+
+                        const valores = measurements.map(
+                            item => Number(item.value)
+                        );
+
+                        const maximo = Math.max(maximoBase, ...valores);
+                        const minimo = Math.min(minimoBase, ...valores);
+                        const rango = Math.max(1, maximo - minimo);
+
+                        function crearSVG(tipoElemento, atributos, texto = "") {
+
+                            const elemento = document.createElementNS(
+                                "http://www.w3.org/2000/svg",
+                                tipoElemento
+                            );
+
+                            Object.entries(atributos).forEach(([clave, valor]) => {
+                                elemento.setAttribute(clave, valor);
+                            });
+
+                            elemento.textContent = texto;
+
+                            svg.appendChild(elemento);
+
+                        }
+
+                        for (let i = 0; i <= 4; i++) {
+
+                            const y = top + i * height / 4;
+                            const valor = maximo - i * rango / 4;
+
+                            crearSVG("line", {
+                                x1: left,
+                                y1: y,
+                                x2: left + width,
+                                y2: y,
+                                stroke: "#e1e6ec",
+                                "stroke-width": 1
+                            });
+
+                            crearSVG("text", {
+                                x: 34,
+                                y: y + 4,
+                                "text-anchor": "end",
+                                "font-size": 11,
+                                fill: "#758294"
+                            }, valor.toFixed(tipo === "ph" ? 1 : 0));
+
+                        }
+
+                        const puntos = measurements.map((item, i) => {
+
+                            const x = left + (
+                                measurements.length === 1
+                                    ? width / 2
+                                    : i * width / (measurements.length - 1)
+                            );
+
+                            const y = top + height -
+                                ((Number(item.value) - minimo) / rango) * height;
+
+                            return { x, y, item };
+
+                        });
+
+                        crearSVG("polyline", {
+                            points: puntos.map(
+                                punto => `${punto.x},${punto.y}`
+                            ).join(" "),
+                            fill: "none",
+                            stroke: "#4d83ff",
+                            "stroke-width": 3,
+                            "stroke-linejoin": "round"
+                        });
+
+                        const salto = Math.max(
+                            1,
+                            Math.ceil(puntos.length / 5)
+                        );
+
+                        puntos.forEach((punto, i) => {
+
+                            crearSVG("circle", {
+                                cx: punto.x,
+                                cy: punto.y,
+                                r: 5,
+                                fill: "#4d83ff"
+                            });
+
+                            if (i % salto === 0 || i === puntos.length - 1) {
+
+                                const hora = new Date(
+                                    Number(punto.item.timestamp)
+                                ).toLocaleTimeString("es-MX", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    hour12: false
+                                });
+
+                                crearSVG("text", {
+                                    x: punto.x,
+                                    y: top + height + 23,
+                                    "text-anchor": "middle",
+                                    "font-size": 9,
+                                    fill: "#758294"
+                                }, hora);
+
+                            }
+
+                        });
+
+                    }
+
+                    function ponerSemaforo(color, texto) {
+
+                        document.getElementById("redLight")
+                            .classList.toggle("on", color === "red");
+
+                        document.getElementById("yellowLight")
+                            .classList.toggle("on", color === "yellow");
+
+                        document.getElementById("greenLight")
+                            .classList.toggle("on", color === "green");
+
+                        const mensaje = document.getElementById("waterMessage");
+
+                        mensaje.textContent = texto;
+
+                        if (color === "green") {
+                            mensaje.style.color = "#18883e";
+                        } else if (color === "red") {
+                            mensaje.style.color = "#f03333";
+                        } else {
+                            mensaje.style.color = "#987500";
+                        }
+
+                    }
+
+                    function revisarCondicionAgua(ph, turbidez) {
+
+                        if (!ph || !turbidez) {
+
+                            ponerSemaforo(
+                                "yellow",
+                                "Measurements unavailable"
+                            );
+
+                            return;
+                        }
+
+                        const ahora = Date.now();
+                        const maxEdad = MAX_AGE_HOURS * 3600000;
+
+                        const toleranciaFuturo = 5 * 60000;
+
+                        const fechas = [
+                            ph.timestamp,
+                            turbidez.timestamp
+                        ];
+
+                        const desactualizado = fechas.some(fecha =>
+                            ahora - fecha > maxEdad ||
+                            fecha > ahora + toleranciaFuturo
+                        );
+
+                        if (desactualizado) {
+
+                            ponerSemaforo(
+                                "yellow",
+                                "No recent measurements"
+                            );
+
+                            return;
+                        }
+
+                        const phNormal =
+                            ph.value >= PH_MIN &&
+                            ph.value <= PH_MAX;
+
+                        const turbidezNormal =
+                            turbidez.value >= 0 &&
+                            turbidez.value <= TURBIDITY_MAX;
+
+                        if (phNormal && turbidezNormal) {
+
+                            ponerSemaforo(
+                                "green",
+                                "Within monitored limits"
+                            );
+
+                        } else {
+
+                            ponerSemaforo(
+                                "red",
+                                "Out of monitored range"
+                            );
+
+                        }
+
+                    }
+
+                    function showMeasurements(resultado) {
+
+                        if (
+                            !Array.isArray(resultado.ph) ||
+                            !Array.isArray(resultado.turbidez)
+                        ) {
+                            throw new Error("Invalid API response");
+                        }
+
+                        const phData = ordenarMediciones(resultado.ph);
+
+                        const turbidezData = ordenarMediciones(
+                            resultado.turbidez
+                        );
+
+                        drawGraph("phGraph", phData, 5, 10, "ph");
+
+                        drawGraph(
+                            "turbidityGraph",
+                            turbidezData,
+                            0,
+                            35,
+                            "turbidez"
+                        );
+
+                        const ph = ultimaMedicion(phData, "ph");
+
+                        const turbidez = ultimaMedicion(
+                            turbidezData,
+                            "turbidez"
+                        );
+
+                        document.getElementById("phReading").textContent =
+                            ph
+                                ? `Latest reading: ${ph.value.toFixed(2)} pH`
+                                : "No valid pH reading";
+
+                        document.getElementById("turbidityReading").textContent =
+                            turbidez
+                                ? `Latest reading: ${turbidez.value.toFixed(2)} NTU`
+                                : "No valid turbidity reading";
+
+                        revisarCondicionAgua(ph, turbidez);
+
+                    }
+
+                    let consultando = false;
+
+                    async function loadData() {
+
+                        if (consultando) {
+                            return;
+                        }
+
+                        consultando = true;
+
+                        try {
+
+                            const respuesta = await fetch(
+                                "/api/mediciones",
+                                { cache: "no-store" }
+                            );
+
+                            if (!respuesta.ok) {
+                                throw new Error("HTTP " + respuesta.status);
+                            }
+
+                            const datos = await respuesta.json();
+
+                            showMeasurements(datos);
+
+                        } catch (error) {
+
+                            console.error("Aqua Safe:", error);
+
+                            ponerSemaforo(
+                                "yellow",
+                                "Data connection unavailable"
+                            );
+
+                            document.getElementById("phReading").textContent =
+                                "Unable to refresh pH";
+
+                            document.getElementById("turbidityReading").textContent =
+                                "Unable to refresh turbidity";
+
+                        } finally {
+
+                            consultando = false;
+
+                        }
+
+                    }
+
+                    loadData();
+
+                    setInterval(loadData, UPDATE_INTERVAL);
+
+    </script>
+
+</body>
+</html>
